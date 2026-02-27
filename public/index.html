@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐶 DogMeme.AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --yellow:#FFD93D; --orange:#FF6B35; --pink:#FF4D6D;
+    --blue:#4ECDC4; --dark:#111118; --card:#1A1A28;
+    --border:rgba(255,255,255,0.08); --light:#F0F3FF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Nunito',sans-serif;background:var(--dark);color:var(--light);min-height:100vh;}
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(ellipse 50% 40% at 15% 5%,rgba(255,107,53,.13) 0%,transparent 60%),
+      radial-gradient(ellipse 40% 50% at 85% 95%,rgba(78,205,196,.10) 0%,transparent 60%);
+  }
+  .wrap{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:2rem 1.5rem 6rem;}
+
+  .header{text-align:center;padding:2.5rem 0 1.5rem;}
+  .header h1{
+    font-family:'Anton',sans-serif;font-size:clamp(3rem,8vw,5.5rem);
+    letter-spacing:4px;line-height:1;
+    background:linear-gradient(135deg,var(--yellow),var(--orange),var(--pink));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .header p{color:rgba(240,243,255,.5);font-size:1.05rem;font-weight:700;margin-top:.5rem;}
+  .live-badge{
+    display:inline-flex;align-items:center;gap:.4rem;
+    background:rgba(78,205,196,.12);border:1px solid rgba(78,205,196,.3);
+    color:var(--blue);padding:.25rem .9rem;border-radius:100px;
+    font-size:.75rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-top:.8rem;
+  }
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);animation:blink 1.2s ease-in-out infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+  .panel{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:20px;padding:1.5rem;margin-bottom:1rem;
+    box-shadow:0 16px 50px rgba(0,0,0,.4);
+  }
+  .panel-label{
+    font-weight:900;font-size:.75rem;letter-spacing:.1em;
+    text-transform:uppercase;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem;
+  }
+  .label-yellow{color:var(--yellow);}
+  .label-blue{color:var(--blue);}
+  .label-pink{color:var(--pink);}
+
+  .subject-row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:stretch;}
+  .subject-input-wrap{flex:1;min-width:200px;position:relative;}
+  .subject-input-wrap input{
+    width:100%;padding:.85rem 1rem;
+    background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);
+    border-radius:12px;color:var(--light);
+    font-family:'Nunito',sans-serif;font-size:1rem;font-weight:700;transition:border-color .2s;
+  }
+  .subject-input-wrap input::placeholder{color:rgba(240,243,255,.3);}
+  .subject-input-wrap input:focus{outline:none;border-color:var(--yellow);}
+
+  .suggestions{
+    position:absolute;top:calc(100% + 4px);left:0;right:0;
+    background:#1e1e30;border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;overflow:hidden;z-index:100;
+    box-shadow:0 8px 32px rgba(0,0,0,.6);max-height:220px;overflow-y:auto;
+  }
+  .suggestions::-webkit-scrollbar{width:4px;}
+  .suggestions::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px;}
+  .sug-item{padding:.65rem 1rem;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .15s;}
+  .sug-item:hover{background:rgba(255,217,61,.1);}
+  .sug-loading{padding:.8rem 1rem;color:rgba(240,243,255,.4);font-size:.85rem;font-weight:700;}
+
+  .btn-gen{
+    padding:.85rem 2rem;
+    background:linear-gradient(135deg,var(--orange),var(--pink));
+    border:none;border-radius:12px;color:white;
+    font-family:'Anton',sans-serif;font-size:1.15rem;letter-spacing:1px;
+    cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .2s;
+    box-shadow:0 6px 24px rgba(255,77,109,.4);white-space:nowrap;
+  }
+  .btn-gen:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(255,107,53,.5);}
+  .btn-gen:active{transform:scale(.97);}
+  .btn-gen:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+  .dog-grid{display:flex;gap:.6rem;flex-wrap:wrap;}
+  .dog-thumb{
+    width:74px;height:74px;border-radius:10px;overflow:hidden;
+    border:3px solid transparent;cursor:pointer;
+    transition:border-color .2s,transform .15s;
+    position:relative;background:rgba(255,255,255,.04);flex-shrink:0;
+  }
+  .dog-thumb:hover{transform:scale(1.08);}
+  .dog-thumb.active{border-color:var(--yellow);}
+  .dog-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .dog-badge{
+    position:absolute;bottom:0;left:0;right:0;
+    background:rgba(0,0,0,.75);font-size:.47rem;font-weight:900;
+    text-align:center;padding:2px 3px;text-transform:uppercase;letter-spacing:.04em;line-height:1.3;
+  }
+  .rnd-thumb{
+    background:rgba(255,217,61,.1);border:2px dashed rgba(255,217,61,.4);
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:3px;
+    font-size:.58rem;font-weight:900;color:var(--yellow);text-transform:uppercase;letter-spacing:.05em;
+  }
+  .skel{animation:skelAnim 1.2s ease-in-out infinite alternate;}
+  @keyframes skelAnim{from{background:rgba(255,255,255,.04);}to{background:rgba(255,255,255,.09);}}
+  .breed-count{font-size:.72rem;font-weight:700;color:rgba(240,243,255,.35);margin-top:.6rem;}
+
+  .vibe-wrap{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+  .vibe-chip{
+    padding:.3rem .9rem;border-radius:100px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+    font-size:.78rem;font-weight:800;color:rgba(240,243,255,.6);
+    cursor:pointer;transition:all .2s;white-space:nowrap;
+  }
+  .vibe-chip:hover{background:rgba(255,107,53,.15);border-color:rgba(255,107,53,.4);color:var(--orange);}
+  .vibe-chip.active{background:rgba(255,107,53,.2);border-color:var(--orange);color:var(--orange);}
+  .vibe-chip.rnd-vibe{background:rgba(255,217,61,.1);border-color:rgba(255,217,61,.3);color:var(--yellow);}
+  .vibe-chip.rnd-vibe.active{background:rgba(255,217,61,.2);border-color:var(--yellow);}
+  .btn-more-vibes{
+    padding:.3rem .9rem;border-radius:100px;
+    background:transparent;border:1px dashed rgba(255,255,255,.15);
+    font-size:.75rem;font-weight:800;color:rgba(240,243,255,.35);
+    cursor:pointer;transition:all .2s;margin-top:.8rem;display:block;
+  }
+  .btn-more-vibes:hover{border-color:rgba(255,255,255,.3);color:rgba(240,243,255,.6);}
+
+  .stats-bar{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;padding:.8rem 0;margin-bottom:.5rem;}
+  .stat{text-align:center;}
+  .stat-num{font-family:'Anton',sans-serif;font-size:1.4rem;letter-spacing:1px;color:var(--yellow);}
+  .stat-lbl{font-size:.65rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:rgba(240,243,255,.3);}
+
+  .meme-card{
+    background:#000;border:1px solid var(--border);border-radius:20px;overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.7);animation:popIn .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes popIn{from{opacity:0;transform:scale(.88) translateY(16px);}to{opacity:1;transform:scale(1) translateY(0);}}
+  .meme-canvas-wrap{width:100%;line-height:0;background:#000;display:flex;justify-content:center;}
+  #memeCanvas{max-width:100%;display:block;cursor:pointer;}
+  .meme-info{
+    padding:1rem 1.4rem;display:flex;align-items:center;justify-content:space-between;
+    border-top:1px solid var(--border);background:var(--card);flex-wrap:wrap;gap:.6rem;
+  }
+  .meme-meta{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
+  .tag{padding:.25rem .85rem;border-radius:100px;font-size:.75rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase;}
+  .tag-s{background:rgba(255,217,61,.12);border:1px solid rgba(255,217,61,.3);color:var(--yellow);}
+  .tag-d{background:rgba(78,205,196,.12);border:1px solid rgba(78,205,196,.3);color:var(--blue);}
+  .tag-v{background:rgba(255,107,53,.12);border:1px solid rgba(255,107,53,.3);color:var(--orange);}
+  .action-btns{display:flex;gap:.5rem;}
+  .btn-sm{
+    padding:.35rem 1rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+    border-radius:100px;color:rgba(240,243,255,.65);font-family:'Nunito',sans-serif;
+    font-size:.82rem;font-weight:800;cursor:pointer;transition:all .2s;
+  }
+  .btn-sm:hover{background:rgba(255,255,255,.14);color:white;}
+
+  .loading-state{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:1rem;padding:4rem 2rem;background:var(--card);border:1px solid var(--border);border-radius:20px;
+  }
+  .loading-img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--yellow);animation:pulse .8s ease-in-out infinite alternate;}
+  @keyframes pulse{from{transform:scale(1);}to{transform:scale(1.07);box-shadow:0 0 20px 8px rgba(255,217,61,.1);}}
+  .loading-text{font-family:'Anton',sans-serif;font-size:1.3rem;letter-spacing:1px;color:var(--yellow);text-align:center;}
+  .loading-sub{color:rgba(240,243,255,.3);font-size:.85rem;font-weight:700;text-align:center;}
+  .dots::after{content:'';animation:dotanim 1.5s steps(4,end) infinite;}
+  @keyframes dotanim{0%{content:'';}25%{content:'.';}50%{content:'..';}75%{content:'...';}100%{content:'';}}
+
+  .empty-state{text-align:center;padding:4rem 2rem;background:var(--card);border:2px dashed rgba(255,255,255,.07);border-radius:20px;}
+  .empty-strip{display:flex;justify-content:center;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+  .empty-strip img{width:56px;height:56px;border-radius:50%;object-fit:cover;opacity:.4;border:2px solid rgba(255,255,255,.1);}
+  .empty-state h3{font-family:'Anton',sans-serif;font-size:1.8rem;color:rgba(240,243,255,.4);letter-spacing:1px;}
+  .empty-state p{color:rgba(240,243,255,.25);font-size:.95rem;margin-top:.4rem;}
+
+  .error-state{text-align:center;padding:2.5rem;background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.25);border-radius:20px;}
+  .error-state h3{font-family:'Anton',sans-serif;font-size:1.5rem;color:var(--pink);letter-spacing:1px;}
+  .error-state p{color:rgba(240,243,255,.5);font-size:.9rem;margin-top:.5rem;}
+
+  .hist-section{margin-top:2rem;}
+  .hist-label{font-weight:900;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:rgba(240,243,255,.25);margin-bottom:.8rem;}
+  .hist-strip{display:flex;gap:.6rem;overflow-x:auto;padding-bottom:.4rem;}
+  .hist-strip::-webkit-scrollbar{height:3px;}
+  .hist-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px;}
+  .hist-item{flex-shrink:0;width:90px;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:all .2s;}
+  .hist-item:hover{border-color:rgba(255,217,61,.3);transform:translateY(-2px);}
+  .hist-item img{width:100%;height:58px;object-fit:cover;display:block;}
+  .hist-lbl{padding:.28rem .4rem;font-size:.6rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:rgba(240,243,255,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  @media(max-width:580px){.subject-row{flex-direction:column;}.btn-gen{width:100%;text-align:center;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <h1>DOG MEME AI</h1>
+    <p>Real dogs. AI chaos. Zero static data. 🐾</p>
+    <div class="live-badge"><span class="live-dot"></span> 100% Dynamic — API key secured server-side</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num" id="statBreeds">…</div><div class="stat-lbl">Dog Breeds</div></div>
+    <div class="stat"><div class="stat-num" id="statVibes">…</div><div class="stat-lbl">Vibe Styles</div></div>
+    <div class="stat"><div class="stat-num" id="statMemes">0</div><div class="stat-lbl">Memes Made</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-label label-yellow">📚 What subject? <span style="font-weight:400;color:rgba(240,243,255,.35);text-transform:none;letter-spacing:0;font-size:.8rem;">Type anything — AI suggests topics</span></div>
+    <div class="subject-row">
+      <div class="subject-input-wrap">
+        <input type="text" id="subjectInput" placeholder="e.g. Quantum Physics, Cooking, Chess…" autocomplete="off"/>
+        <div class="suggestions" id="suggestions" style="display:none;"></div>
+      </div>
+      <button class="btn-gen" id="genBtn" onclick="generateMeme()">🐶 GENERATE</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-label label-blue">🐕 Dog Template <span style="font-weight:400;color:rgba(240,243,255,.35);text-transform:none;letter-spacing:0;font-size:.8rem;">— live from Dog CEO API</span></div>
+    <div class="dog-grid" id="dogGrid">
+      <div class="dog-thumb rnd-thumb active" id="rndThumb" onclick="selectDog(-1)">
+        <span style="font-size:1.5rem">🎲</span><span>RANDOM</span>
+      </div>
+      <div class="dog-thumb skel"></div><div class="dog-thumb skel"></div><div class="dog-thumb skel"></div>
+      <div class="dog-thumb skel"></div><div class="dog-thumb skel"></div><div class="dog-thumb skel"></div>
+      <div class="dog-thumb skel"></div><div class="dog-thumb skel"></div><div class="dog-thumb skel"></div>
+    </div>
+    <div class="breed-count" id="breedCount">Loading breeds from Dog CEO API…</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-label label-pink">🎭 Meme Vibe <span style="font-weight:400;color:rgba(240,243,255,.35);text-transform:none;letter-spacing:0;font-size:.8rem;">— AI-generated, refreshes anytime</span></div>
+    <div class="vibe-wrap" id="vibeWrap">
+      <div class="vibe-chip rnd-vibe active" id="rndVibe" onclick="selectVibe('__random__')">🎲 Surprise Me</div>
+      <span style="color:rgba(240,243,255,.2);font-size:.8rem;">Loading vibes…</span>
+    </div>
+    <button class="btn-more-vibes" onclick="loadVibes()">↻ Generate New Vibes</button>
+  </div>
+
+  <div id="memeArea">
+    <div class="empty-state">
+      <div class="empty-strip" id="emptyStrip"></div>
+      <h3>TYPE A SUBJECT & BARK!</h3>
+      <p>Enter any topic, pick a dog & vibe — then generate</p>
+    </div>
+  </div>
+
+  <div class="hist-section" id="histSec" style="display:none;">
+    <div class="hist-label">📜 Session History — click to revisit</div>
+    <div class="hist-strip" id="histStrip"></div>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let dogs = [], selDog = -1, vibes = [], selVibe = '__random__';
+let memeCount = 0, memeHistory = [];
+let suggestDebounce = null, suggestCache = {};
+
+// ── API helper — all calls go to /api/generate (server-side) ──
+async function api(body) {
+  const res = await fetch('/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || `Server error ${res.status}`);
+  }
+  const data = await res.json();
+  return data.result;
+}
+
+// ── Boot ───────────────────────────────────────────────────────
+async function boot() { await Promise.all([loadAllDogs(), loadVibes()]); }
+
+// ── Dogs ───────────────────────────────────────────────────────
+async function loadAllDogs() {
+  try {
+    const r = await fetch('https://dog.ceo/api/breeds/list/all');
+    const d = await r.json();
+    const all = Object.keys(d.message);
+    const shuffled = all.sort(() => Math.random() - 0.5).slice(0, 18);
+    document.getElementById('statBreeds').textContent = all.length + '+';
+
+    const fetches = shuffled.map(async breed => {
+      try {
+        const r2 = await fetch(`https://dog.ceo/api/breed/${breed}/images/random`);
+        const d2 = await r2.json();
+        return d2.status === 'success' ? { url: d2.message, name: breed.charAt(0).toUpperCase() + breed.slice(1) } : null;
+      } catch { return null; }
+    });
+
+    dogs = (await Promise.all(fetches)).filter(Boolean);
+
+    const grid = document.getElementById('dogGrid');
+    grid.innerHTML = `<div class="dog-thumb rnd-thumb active" id="rndThumb" onclick="selectDog(-1)"><span style="font-size:1.5rem">🎲</span><span>RANDOM</span></div>`;
+
+    const strip = document.getElementById('emptyStrip');
+    strip.innerHTML = '';
+    dogs.forEach((dog, i) => {
+      const div = document.createElement('div');
+      div.className = 'dog-thumb'; div.id = `dt${i}`; div.onclick = () => selectDog(i);
+      div.innerHTML = `<img src="${dog.url}" alt="${dog.name}" loading="lazy" onerror="this.parentElement.style.display='none'"><span class="dog-badge">${dog.name}</span>`;
+      grid.appendChild(div);
+      const img = document.createElement('img'); img.src = dog.url; img.alt = dog.name;
+      strip.appendChild(img);
+    });
+    document.getElementById('breedCount').textContent = `${dogs.length} breeds loaded · ${all.length}+ available · reshuffles each session`;
+  } catch { document.getElementById('breedCount').textContent = 'Could not load breeds.'; }
+}
+
+function selectDog(i) {
+  selDog = i;
+  document.querySelectorAll('.dog-thumb').forEach(e => e.classList.remove('active'));
+  (i === -1 ? document.getElementById('rndThumb') : document.getElementById(`dt${i}`))?.classList.add('active');
+}
+
+// ── Vibes ──────────────────────────────────────────────────────
+async function loadVibes() {
+  const wrap = document.getElementById('vibeWrap');
+  wrap.innerHTML = `<div class="vibe-chip rnd-vibe active" id="rndVibe" onclick="selectVibe('__random__')">🎲 Surprise Me</div><span style="color:rgba(240,243,255,.2);font-size:.8rem;">AI generating vibes…</span>`;
+  try {
+    vibes = await api({ type: 'vibes' });
+    document.getElementById('statVibes').textContent = vibes.length;
+  } catch {
+    vibes = ["panics dramatically","overconfident fool","only wants treats","totally misunderstands","existentially confused","judges everyone","gives terrible advice","weirdly philosophical"];
+    document.getElementById('statVibes').textContent = vibes.length;
+  }
+  wrap.innerHTML = `<div class="vibe-chip rnd-vibe active" id="rndVibe" onclick="selectVibe('__random__')">🎲 Surprise Me</div>`;
+  vibes.forEach((v, i) => {
+    const c = document.createElement('div'); c.className = 'vibe-chip'; c.id = `vc${i}`;
+    c.textContent = v; c.onclick = () => selectVibe(v, i); wrap.appendChild(c);
+  });
+  selVibe = '__random__';
+}
+
+function selectVibe(v, idx) {
+  selVibe = v;
+  document.querySelectorAll('.vibe-chip').forEach(e => e.classList.remove('active'));
+  (v === '__random__' ? document.getElementById('rndVibe') : document.getElementById(`vc${idx}`))?.classList.add('active');
+}
+
+// ── Subject suggestions ────────────────────────────────────────
+const input = document.getElementById('subjectInput');
+const sugBox = document.getElementById('suggestions');
+
+input.addEventListener('input', () => {
+  clearTimeout(suggestDebounce);
+  const val = input.value.trim();
+  if (val.length < 2) { sugBox.style.display = 'none'; return; }
+  suggestDebounce = setTimeout(() => fetchSuggestions(val), 380);
+});
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { sugBox.style.display = 'none'; generateMeme(); }
+  if (e.key === 'Escape') sugBox.style.display = 'none';
+});
+document.addEventListener('click', e => { if (!e.target.closest('.subject-input-wrap')) sugBox.style.display = 'none'; });
+
+async function fetchSuggestions(query) {
+  if (suggestCache[query]) { showSuggestions(suggestCache[query]); return; }
+  sugBox.style.display = 'block';
+  sugBox.innerHTML = '<div class="sug-loading">AI thinking of topics…</div>';
+  try {
+    const result = await api({ type: 'suggestions', query });
+    suggestCache[query] = result;
+    showSuggestions(result);
+  } catch { sugBox.style.display = 'none'; }
+}
+
+function showSuggestions(sugs) {
+  if (!sugs.length) { sugBox.style.display = 'none'; return; }
+  sugBox.style.display = 'block';
+  sugBox.innerHTML = sugs.map(s => `<div class="sug-item" onclick="pickSug('${s.replace(/'/g,"\\'")}')">${s}</div>`).join('');
+}
+function pickSug(s) { input.value = s; sugBox.style.display = 'none'; }
+
+// ── Generate ───────────────────────────────────────────────────
+async function generateMeme() {
+  const subject = input.value.trim();
+  if (!subject) {
+    input.style.borderColor = 'var(--pink)'; input.placeholder = 'Please type a subject!';
+    setTimeout(() => { input.style.borderColor = ''; input.placeholder = 'e.g. Quantum Physics, Cooking, Chess…'; }, 1800);
+    return;
+  }
+  sugBox.style.display = 'none';
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = '⏳ COOKING…';
+
+  const available = dogs.filter(d => d.url);
+  const idx = selDog === -1 ? Math.floor(Math.random() * available.length) : Math.min(selDog, available.length - 1);
+  const dog = available[idx] || { url: '', name: 'Mystery Dog' };
+  const vibe = selVibe === '__random__' ? vibes[Math.floor(Math.random() * vibes.length)] || 'acts unhinged' : selVibe;
+
+  showLoading(dog.url, subject);
+  try {
+    const { topText, bottomText } = await api({ type: 'meme', subject, dogName: dog.name, vibe });
+    await drawMeme(dog.url, topText, bottomText, subject, dog.name, vibe);
+    memeCount++;
+    document.getElementById('statMemes').textContent = memeCount;
+    addHistory({ dogUrl: dog.url, dogName: dog.name, subject, topText, bottomText, vibe });
+  } catch(e) { showError(e.message); }
+
+  btn.disabled = false; btn.textContent = '🐶 GENERATE';
+}
+
+// ── Canvas meme renderer ───────────────────────────────────────
+async function drawMeme(imgUrl, topText, bottomText, subject, dogName, vibe) {
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  const img = await loadImg(imgUrl);
+  cv.width = img.naturalWidth || 640; cv.height = img.naturalHeight || 520;
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+
+  const tG = ctx.createLinearGradient(0,0,0,cv.height*.35);
+  tG.addColorStop(0,'rgba(0,0,0,.75)'); tG.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle = tG; ctx.fillRect(0,0,cv.width,cv.height*.35);
+  const bG = ctx.createLinearGradient(0,cv.height*.65,0,cv.height);
+  bG.addColorStop(0,'rgba(0,0,0,0)'); bG.addColorStop(1,'rgba(0,0,0,.80)');
+  ctx.fillStyle = bG; ctx.fillRect(0,cv.height*.65,cv.width,cv.height);
+
+  const fs = Math.round(Math.max(26,Math.min(cv.width/10,76)));
+  ctx.font=`900 ${fs}px "Arial Black",Arial,Impact,sans-serif`;
+  ctx.textAlign='center'; ctx.lineJoin='round'; ctx.miterLimit=2;
+  ctx.lineWidth=Math.max(3,fs/8); ctx.strokeStyle='rgba(0,0,0,.95)'; ctx.fillStyle='#fff';
+  const mxW=cv.width-cv.width*.08, lh=fs*1.2;
+
+  function wrap(t) {
+    const words=t.split(' '),lines=[];let cur='';
+    for(const w of words){const x=cur?cur+' '+w:w;if(ctx.measureText(x).width>mxW&&cur){lines.push(cur);cur=w;}else cur=x;}
+    if(cur)lines.push(cur);return lines;
+  }
+
+  ctx.textBaseline='top';
+  let ty=Math.round(cv.height*.035);
+  wrap(topText.toUpperCase()).forEach(ln=>{ctx.strokeText(ln,cv.width/2,ty,mxW);ctx.fillText(ln,cv.width/2,ty,mxW);ty+=lh;});
+
+  ctx.textBaseline='bottom';
+  const bLines=wrap(bottomText.toUpperCase());
+  let by=cv.height-Math.round(cv.height*.035);
+  for(let i=bLines.length-1;i>=0;i--){ctx.strokeText(bLines[i],cv.width/2,by,mxW);ctx.fillText(bLines[i],cv.width/2,by,mxW);by-=lh;}
+
+  const dataUrl=cv.toDataURL('image/jpeg',.88);
+
+  document.getElementById('memeArea').innerHTML=`
+    <div class="meme-card">
+      <div class="meme-canvas-wrap"><canvas id="memeCanvas" width="${cv.width}" height="${cv.height}" title="Click to download"></canvas></div>
+      <div class="meme-info">
+        <div class="meme-meta">
+          <span class="tag tag-s">📚 ${subject}</span>
+          <span class="tag tag-d">🐕 ${dogName}</span>
+          <span class="tag tag-v">🎭 ${vibe.split(' ').slice(0,3).join(' ')}…</span>
+        </div>
+        <div class="action-btns">
+          <button class="btn-sm" id="dlBtn">💾 Download</button>
+          <button class="btn-sm" id="cpBtn">📋 Copy</button>
+        </div>
+      </div>
+    </div>`;
+
+  const out=document.getElementById('memeCanvas');
+  out.style.maxHeight='580px'; out.style.width='100%';
+  out.getContext('2d').drawImage(cv,0,0);
+  document.getElementById('dlBtn').onclick=()=>{const a=document.createElement('a');a.download=`dogmeme-${subject.replace(/\s+/g,'-').toLowerCase()}.jpg`;a.href=dataUrl;a.click();};
+  document.getElementById('cpBtn').onclick=()=>{navigator.clipboard.writeText(`🐕 "${topText}"\n"${bottomText}"\nSubject: ${subject} | Dog: ${dogName}\n— DogMeme.AI`).then(()=>{const b=document.getElementById('cpBtn');b.textContent='✅ Copied!';setTimeout(()=>b.textContent='📋 Copy',2000);});};
+  out.onclick=()=>document.getElementById('dlBtn').click();
+}
+
+function loadImg(url) {
+  return new Promise((res,rej)=>{
+    const img=new Image(); img.crossOrigin='anonymous';
+    img.onload=()=>res(img);
+    img.onerror=()=>{const i2=new Image();i2.onload=()=>res(i2);i2.onerror=()=>rej(new Error('Image load failed'));i2.src=url+(url.includes('?')?'&':'?')+'_='+Date.now();};
+    img.src=url;
+  });
+}
+
+function showLoading(imgUrl,subject){
+  document.getElementById('memeArea').innerHTML=`<div class="loading-state">${imgUrl?`<img src="${imgUrl}" class="loading-img" alt="dog">`:'<div style="font-size:5rem">🐕</div>'}<div class="loading-text">TEACHING DOG ABOUT "${subject}"<span class="dots"></span></div><div class="loading-sub">Routing through secure server…</div></div>`;
+}
+function showError(msg){
+  document.getElementById('memeArea').innerHTML=`<div class="error-state"><div style="font-size:3rem;margin-bottom:.5rem">😢🐕</div><h3>WOOF! SOMETHING BROKE</h3><p>${msg||'Please try again!'}</p></div>`;
+}
+
+function addHistory(m) {
+  memeHistory.unshift(m); if(memeHistory.length>15)memeHistory.pop();
+  document.getElementById('histSec').style.display='block';
+  document.getElementById('histStrip').innerHTML=memeHistory.map((h,i)=>`<div class="hist-item" onclick="revisit(${i})"><img src="${h.dogUrl}" alt="${h.dogName}" onerror="this.style.display='none'"><div class="hist-lbl">${h.subject}</div></div>`).join('');
+}
+function revisit(i){const m=memeHistory[i];if(m)drawMeme(m.dogUrl,m.topText,m.bottomText,m.subject,m.dogName,m.vibe);}
+
+boot();
+</script>
+</body>
+</html>
